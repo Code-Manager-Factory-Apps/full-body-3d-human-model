@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full-Body 3D Human Model — Interactive Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0b0f;
+      --surface: #12141c;
+      --surface-2: #191c27;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #7db4e8;
+      --accent-warm: #d9c3a3;
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 50% 0%, #171b26 0%, var(--bg) 62%);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(10, 11, 15, 0.78);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-mark {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2b3548, #141822);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .brand h1 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+    }
+
+    .btn:hover {
+      background: #232838;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7db4e8, #558cc4);
+      color: #08111c;
+      border-color: rgba(125, 180, 232, 0.6);
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #93c4f2, #679dd4);
+      border-color: rgba(160, 206, 250, 0.85);
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 20px;
+      padding: 20px 24px 28px;
+      max-width: 1480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .stage-card {
+      position: relative;
+      background: radial-gradient(circle at 50% 32%, #1d2230 0%, #0e1017 72%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      min-height: 620px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    #viewer-canvas {
+      width: 100%;
+      height: 100%;
+      min-height: 620px;
+      display: block;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #viewer-canvas:active {
+      cursor: grabbing;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .pill {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(12, 14, 20, 0.72);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px rgba(74, 222, 128, 0.6);
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    .cam-bar {
+      pointer-events: auto;
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 5px;
+      border-radius: 12px;
+      background: rgba(12, 14, 20, 0.78);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .cam-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .cam-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .cam-btn.active {
+      background: rgba(125, 180, 232, 0.18);
+      color: var(--accent);
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .panel-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .portrait-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .portrait-card img {
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .portrait-meta h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 15px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .portrait-meta p {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .spec-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .spec-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      font-size: 13px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .spec-row:last-child {
+      border-bottom: 0;
+      padding-bottom: 0;
+    }
+
+    .spec-row span:first-child {
+      color: var(--muted);
+    }
+
+    .spec-row span:last-child {
+      color: var(--text);
+      font-weight: 500;
+      text-align: right;
+    }
+
+    .swatches {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .swatch {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .swatch i {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      display: block;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      flex-shrink: 0;
+    }
+
+    .controls-hint {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .controls-hint strong {
+      color: var(--text);
+      font-weight: 500;
+    }
+
+    .download-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .download-box .btn-primary {
+      width: 100%;
+      justify-content: center;
+      padding: 12px 16px;
+      font-size: 14px;
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--muted);
+      text-align: center;
+      min-height: 18px;
+    }
+
+    .loader-overlay {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: rgba(10, 11, 15, 0.78);
+      z-index: 10;
+      transition: opacity 0.25s ease;
+    }
+
+    .loader-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .spinner {
+      width: 30px;
+      height: 30px;
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 960px) {
+      main {
+        grid-template-columns: 1fr;
+        padding: 14px 14px 24px;
+      }
+      .stage-card, #viewer-canvas {
+        min-height: 500px;
+      }
+      header {
+        padding: 12px 16px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-mark">3D</div>
+      <div>
+        <h1>Full-Body 3D Human Model</h1>
+        <p>Interactive Studio Gallery &middot; Standalone GLB Export</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn" id="btn-autorotate" type="button">Auto-Rotate: Off</button>
+      <button class="btn btn-primary" id="btn-download-top" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download .GLB
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <section class="stage-card" aria-label="Interactive 3D Viewer">
+      <div class="hud-top">
+        <div class="pill"><span class="dot"></span> <span id="mesh-status">Loading 3D figure…</span></div>
+        <div class="pill" id="mode-pill">Studio Shading</div>
+      </div>
+
+      <div class="loader-overlay" id="loader">
+        <div style="text-align:center">
+          <div class="spinner"></div>
+          <div style="font-size:13px;color:var(--muted)">Preparing full-body 3D model…</div>
+        </div>
+      </div>
+
+      <canvas id="viewer-canvas"></canvas>
+
+      <div class="hud-bottom">
+        <div class="cam-bar" role="group" aria-label="Camera views">
+          <button class="cam-btn active" data-view="front" type="button">Front</button>
+          <button class="cam-btn" data-view="threeQuarter" type="button">3/4 View</button>
+          <button class="cam-btn" data-view="side" type="button">Side</button>
+          <button class="cam-btn" data-view="back" type="button">Back</button>
+          <button class="cam-btn" data-view="head" type="button">Headshot</button>
+          <button class="cam-btn" data-view="reset" type="button">Reset</button>
+        </div>
+
+        <div class="cam-bar" role="group" aria-label="Display mode">
+          <button class="cam-btn active" data-shader="studio" type="button">Studio</button>
+          <button class="cam-btn" data-shader="clay" type="button">Clay</button>
+          <button class="cam-btn" data-shader="wire" type="button">Wireframe</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <div class="panel">
+        <div class="panel-title">Source Portrait</div>
+        <div class="portrait-card">
+          <img src="assets/portrait.jpg" alt="Source headshot portrait" />
+          <div class="portrait-meta">
+            <h2>Likeness Reference</h2>
+            <p>Photo-mapped 468-landmark facial geometry integrated onto a full-body 3D figure.</p>
+          </div>
+        </div>
+        <div class="swatches">
+          <div class="swatch"><i style="background:#2f333a"></i>Charcoal Blazer</div>
+          <div class="swatch"><i style="background:#7db4e8"></i>Sky-Blue Shirt</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Model Details</div>
+        <div class="spec-list">
+          <div class="spec-row"><span>Pose</span><span>Standing, arms at rest</span></div>
+          <div class="spec-row"><span>Proportions</span><span>1.78 m full-body scale</span></div>
+          <div class="spec-row"><span>Outfit</span><span>Blazer, open-collar shirt, trousers, derbies</span></div>
+          <div class="spec-row"><span>Coverage</span><span>360° solid geometry (all sides finished)</span></div>
+          <div class="spec-row"><span>Export Format</span><span>Binary glTF (.glb)</span></div>
+        </div>
+      </div>
+
+      <div class="panel download-box">
+        <div class="panel-title">Download 3D Model</div>
+        <button class="btn btn-primary" id="btn-download-main" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Full-Body (.glb)
+        </button>
+        <div class="status-note" id="export-status">Compatible with Blender, Windows 3D Viewer &amp; web viewers.</div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-title">Controls</div>
+        <p class="controls-hint">
+          <strong>Drag</strong> to orbit 360° &middot; <strong>Scroll / Pinch</strong> to zoom &middot; <strong>Right-drag</strong> to pan. Use the camera presets below the stage to inspect Front, 3/4, Side, Back, and Headshot angles.
+        </p>
+      </div>
+    </aside>
+  </main>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
+
+    const canvas = document.getElementById('viewer-canvas');
+    const loaderEl = document.getElementById('loader');
+    const meshStatus = document.getElementById('mesh-status');
+    const exportStatus = document.getElementById('export-status');
+    const modePill = document.getElementById('mode-pill');
+
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(36, 1, 0.05, 50);
+    camera.position.set(0, 1.05, 3.15);
+
+    const controls = new OrbitControls(camera, canvas);
+    controls.target.set(0, 0.96, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 0.55;
+    controls.maxDistance = 6.5;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.update();
+
+    // Studio 3-point lighting
+    const hemi = new THREE.HemisphereLight(0xdce8f8, 0x1b1e28, 0.85);
+    scene.add(hemi);
+
+    const keyLight = new THREE.DirectionalLight(0xfff5e8, 2.0);
+    keyLight.position.set(2.4, 3.6, 2.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.bias = -0.0004;
+    scene.add(keyLight);
+
+    const fillLight = new THREE.DirectionalLight(0x9ec5f0, 0.85);
+    fillLight.position.set(-2.6, 2.1, 1.6);
+    scene.add(fillLight);
+
+    const rimLight = new THREE.DirectionalLight(0xcfe0ff, 1.15);
+    rimLight.position.set(0.4, 2.8, -2.8);
+    scene.add(rimLight);
+
+    // Subtle gallery pedestal & shadow catcher
+    const pedestal = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.68, 0.06, 64),
+      new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.72, metalness: 0.18 })
+    );
+    pedestal.position.y = -0.03;
+    pedestal.receiveShadow = true;
+    scene.add(pedestal);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.61, 0.625, 64),
+      new THREE.MeshBasicMaterial({ color: 0x7db4e8, transparent: true, opacity: 0.35, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.001;
+    scene.add(ring);
+
+    // Materials
+    const mats = {
+      skin: new THREE.MeshStandardMaterial({ color: 0xd6a584, roughness: 0.58, metalness: 0.02 }),
+      hair: new THREE.MeshStandardMaterial({ color: 0x2a1d17, roughness: 0.78, metalness: 0.04 }),
+      blazer: new THREE.MeshStandardMaterial({ color: 0x2c3037, roughness: 0.82, metalness: 0.06 }),
+      blazerLapel: new THREE.MeshStandardMaterial({ color: 0x262a31, roughness: 0.76, metalness: 0.08 }),
+      shirt: new THREE.MeshStandardMaterial({ color: 0x8cc0ec, roughness: 0.7, metalness: 0.02 }),
+      trousers: new THREE.MeshStandardMaterial({ color: 0x22262d, roughness: 0.84, metalness: 0.05 }),
+      belt: new THREE.MeshStandardMaterial({ color: 0x1c1715, roughness: 0.45, metalness: 0.15 }),
+      buckle: new THREE.MeshStandardMaterial({ color: 0xb8bec8, roughness: 0.25, metalness: 0.85 }),
+      shoe: new THREE.MeshStandardMaterial({ color: 0x191513, roughness: 0.36, metalness: 0.12 }),
+      button: new THREE.MeshStandardMaterial({ color: 0x17191d, roughness: 0.4, metalness: 0.25 })
+    };
+
+    const clayMat = new THREE.MeshStandardMaterial({ color: 0xc9ccd4, roughness: 0.72, metalness: 0.05 });
+    const originalMaterials = new Map();
+
+    // Full-body 3D human figure group (exported to .glb)
+    const human = new THREE.Group();
+    human.name = 'FullBodyHumanModel';
+    scene.add(human);
+
+    function addPart(geo, mat, pos, rot = [0, 0, 0], scale = [1, 1, 1], parent = human) {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(...pos);
+      m.rotation.set(...rot);
+      m.scale.set(...scale);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      parent.add(m);
+      return m;
+    }
+
+    // --- SHOES & FEET (y: 0.00 to 0.09) ---
+    [-0.105, 0.105].forEach((x) => {
+      const foot = new THREE.Group();
+      foot.position.set(x, 0, 0);
+      human.add(foot);
+      addPart(new THREE.CapsuleGeometry(0.046, 0.13, 12, 20), mats.shoe, [0, 0.044, 0.045], [Math.PI / 2, 0, 0], [1.05, 1, 0.82], foot);
+      addPart(new THREE.CylinderGeometry(0.046, 0.048, 0.06, 20), mats.shoe, [0, 0.032, -0.025], [0, 0, 0], [1, 1, 1.1], foot);
+    });
+
+    // --- LEGS / TROUSERS (y: 0.08 to 0.92) ---
+    [-0.105, 0.105].forEach((x) => {
+      // Lower leg
+      addPart(new THREE.CylinderGeometry(0.062, 0.050, 0.44, 24), mats.trousers, [x, 0.30, 0], [0, 0, 0], [1, 1, 1.06]);
+      // Upper leg / thigh
+      addPart(new THREE.CylinderGeometry(0.086, 0.064, 0.44, 24), mats.trousers, [x * 0.96, 0.72, 0], [0, 0, 0], [1.02, 1, 1.12]);
+    });
+
+    // Pelvis / hips
+    addPart(new THREE.SphereGeometry(0.165, 28, 20), mats.trousers, [0, 0.93, -0.005], [0, 0, 0], [1.14, 0.72, 0.78]);
+
+    // Belt & buckle
+    addPart(new THREE.CylinderGeometry(0.168, 0.172, 0.036, 32), mats.belt, [0, 1.01, -0.004], [0, 0, 0], [1.12, 1, 0.76]);
+    addPart(new THREE.BoxGeometry(0.042, 0.038, 0.016), mats.buckle, [0, 1.01, 0.128]);
+
+    // --- TORSO: SKY-BLUE SHIRT + CHARCOAL BLAZER (y: 0.86 to 1.46) ---
+    // Inner sky-blue shirt chest
+    addPart(new THREE.CylinderGeometry(0.175, 0.152, 0.46, 28), mats.shirt, [0, 1.24, 0.008], [0, 0, 0], [1.08, 1, 0.72]);
+    // Open-collar shirt neck flaps
+    addPart(new THREE.BoxGeometry(0.055, 0.065, 0.022), mats.shirt, [-0.046, 1.445, 0.072], [0.22, 0.42, 0.25]);
+    addPart(new THREE.BoxGeometry(0.055, 0.065, 0.022), mats.shirt, [0.046, 1.445, 0.072], [0.22, -0.42, -0.25]);
+
+    // Charcoal blazer main body (open V-front sculpted around shirt)
+    addPart(new THREE.CylinderGeometry(0.198, 0.178, 0.50, 32), mats.blazer, [0, 1.20, -0.014], [0, 0, 0], [1.14, 1, 0.76]);
+    // Blazer lower skirt / hem
+    addPart(new THREE.CylinderGeometry(0.180, 0.192, 0.18, 32), mats.blazer, [0, 0.90, -0.012], [0, 0, 0], [1.14, 1, 0.78]);
+    // Blazer shoulders
+    addPart(new THREE.CapsuleGeometry(0.088, 0.30, 14, 24), mats.blazer, [0, 1.41, -0.008], [0, 0, Math.PI / 2], [1, 1, 1.15]);
+
+    // Blazer lapels (left & right)
+    addPart(new THREE.BoxGeometry(0.068, 0.27, 0.028), mats.blazerLapel, [-0.072, 1.31, 0.118], [-0.08, 0.26, -0.22]);
+    addPart(new THREE.BoxGeometry(0.068, 0.27, 0.028), mats.blazerLapel, [0.072, 1.31, 0.118], [-0.08, -0.26, 0.22]);
+
+    // Blazer buttons
+    addPart(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16), mats.button, [0.018, 1.07, 0.132], [Math.PI / 2, 0, 0]);
+    addPart(new THREE.CylinderGeometry(0.011, 0.011, 0.008, 16), mats.button, [0.018, 0.99, 0.132], [Math.PI / 2, 0, 0]);
+
+    // --- ARMS & HANDS (at rest) ---
+    [-1, 1].forEach((side) => {
+      const armGroup = new THREE.Group();
+      armGroup.position.set(side * 0.245, 1.40, -0.008);
+      armGroup.rotation.z = side * 0.07;
+      human.add(armGroup);
+
+      // Upper sleeve
+      addPart(new THREE.CylinderGeometry(0.066, 0.056, 0.30, 22), mats.blazer, [0, -0.15, 0], [0, 0, 0], [1, 1, 1.04], armGroup);
+      // Forearm sleeve
+      addPart(new THREE.CylinderGeometry(0.055, 0.044, 0.27, 22), mats.blazer, [0, -0.42, 0.015], [-0.08, 0, 0], [1, 1, 1.02], armGroup);
+      // Shirt cuff peek
+      addPart(new THREE.CylinderGeometry(0.041, 0.039, 0.028, 20), mats.shirt, [0, -0.56, 0.026], [-0.08, 0, 0], [1, 1, 1], armGroup);
+      // Hand
+      addPart(new THREE.CapsuleGeometry(0.032, 0.075, 10, 16), mats.skin, [0, -0.63, 0.032], [-0.08, 0, side * -0.05], [0.85, 1, 1.05], armGroup);
+    });
+
+    // --- NECK & HEAD CRANIUM ---
+    addPart(new THREE.CylinderGeometry(0.054, 0.062, 0.13, 24), mats.skin, [0, 1.49, 0.005]);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 1.62, 0.01);
+    human.add(headGroup);
+
+    // Solid cranium + jaw
+    addPart(new THREE.SphereGeometry(0.102, 32, 24), mats.skin, [0, 0.01, -0.012], [0, 0, 0], [0.92, 1.12, 1.0], headGroup);
+    // Ears
+    [-0.095, 0.095].forEach((ex) => {
+      addPart(new THREE.SphereGeometry(0.022, 14, 12), mats.skin, [ex, -0.005, -0.01], [0, 0, 0], [0.45, 1.1, 0.85], headGroup);
+    });
+
+    // Sculpted dark-brown swept hair with side part & finished back
+    addPart(new THREE.SphereGeometry(0.106, 32, 24), mats.hair, [0, 0.032, -0.022], [0, 0, 0], [0.95, 1.02, 1.03], headGroup);
+    addPart(new THREE.CapsuleGeometry(0.044, 0.09, 12, 20), mats.hair, [0.028, 0.096, 0.024], [0.18, 0.15, 1.38], [1.0, 1.05, 0.82], headGroup);
+    addPart(new THREE.CapsuleGeometry(0.036, 0.07, 10, 18), mats.hair, [-0.045, 0.086, 0.015], [0.12, -0.2, -1.25], [0.95, 1.0, 0.85], headGroup);
+
+    // Load real photo UV-mapped 468-landmark face mesh (assets/face.glb)
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      'assets/face.glb',
+      (gltf) => {
+        const faceRoot = gltf.scene;
+        const box = new THREE.Box3().setFromObject(faceRoot);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+
+        const targetHeight = 0.205;
+        const scale = targetHeight / Math.max(size.y, 0.001);
+        faceRoot.scale.setScalar(scale);
+        faceRoot.position.set(
+          -center.x * scale,
+          -center.y * scale - 0.004,
+          -center.z * scale + 0.062
+        );
+
+        faceRoot.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.castShadow = true;
+            obj.receiveShadow = true;
+            if (obj.material) {
+              obj.material.roughness = 0.62;
+              obj.material.metalness = 0.02;
+              obj.material.side = THREE.DoubleSide;
+            }
+          }
+        });
+
+        headGroup.add(faceRoot);
+        meshStatus.textContent = 'Photo-mapped 3D figure ready';
+        loaderEl.classList.add('hidden');
+      },
+      undefined,
+      () => {
+        meshStatus.textContent = '3D figure ready (procedural head)';
+        loaderEl.classList.add('hidden');
+      }
+    );
+
+    // Camera presets
+    const views = {
+      front:        { pos: [0, 1.05, 3.15],    target: [0, 0.96, 0] },
+      threeQuarter: { pos: [1.85, 1.15, 2.45], target: [0, 0.96, 0] },
+      side:         { pos: [3.05, 1.05, 0.05], target: [0, 0.96, 0] },
+      back:         { pos: [0, 1.08, -3.15],   target: [0, 0.96, 0] },
+      head:         { pos: [0.12, 1.62, 0.82], target: [0, 1.60, 0.02] },
+      reset:        { pos: [0, 1.05, 3.15],    target: [0, 0.96, 0] }
+    };
+
+    let targetCamPos = null;
+    let targetLookAt = null;
+
+    document.querySelectorAll('[data-view]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-view');
+        const v = views[key];
+        if (!v) return;
+        targetCamPos = new THREE.Vector3(...v.pos);
+        targetLookAt = new THREE.Vector3(...v.target);
+        document.querySelectorAll('[data-view]').forEach((b) => b.classList.remove('active'));
+        if (key !== 'reset') btn.classList.add('active');
+        else document.querySelector('[data-view="front"]').classList.add('active');
+      });
+    });
+
+    // Shading mode toggle (Studio / Clay / Wireframe)
+    function setShadingMode(mode) {
+      human.traverse((obj) => {
+        if (!obj.isMesh) return;
+        if (!originalMaterials.has(obj)) originalMaterials.set(obj, obj.material);
+        const orig = originalMaterials.get(obj);
+        if (mode === 'studio') {
+          obj.material = orig;
+          if (obj.material) obj.material.wireframe = false;
+        } else if (mode === 'clay') {
+          obj.material = clayMat;
+          obj.material.wireframe = false;
+        } else if (mode === 'wire') {
+          obj.material = orig;
+          if (obj.material) obj.material.wireframe = true;
+        }
+      });
+      modePill.textContent = mode === 'studio' ? 'Studio Shading' : mode === 'clay' ? 'Clay Sculpt' : 'Wireframe';
+    }
+
+    document.querySelectorAll('[data-shader]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-shader]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        setShadingMode(btn.getAttribute('data-shader'));
+      });
+    });
+
+    // Auto-rotate toggle
+    const autoBtn = document.getElementById('btn-autorotate');
+    autoBtn.addEventListener('click', () => {
+      controls.autoRotate = !controls.autoRotate;
+      controls.autoRotateSpeed = 1.6;
+      autoBtn.textContent = `Auto-Rotate: ${controls.autoRotate ? 'On' : 'Off'}`;
+    });
+
+    // Download full-body .GLB via GLTFExporter
+    function downloadGLB() {
+      exportStatus.textContent = 'Exporting standalone .glb…';
+      setShadingMode('studio');
+      const exporter = new GLTFExporter();
+      exporter.parse(
+        human,
+        (result) => {
+          const blob = new Blob([result], { type: 'model/gltf-binary' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'full-body-human-model.glb';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          exportStatus.textContent = `Downloaded full-body-human-model.glb (${(blob.size / 1024).toFixed(0)} KB).`;
+        },
+        (err) => {
+          exportStatus.textContent = 'Export failed: ' + (err?.message || 'unknown error');
+        },
+        { binary: true }
+      );
+    }
+
+    document.getElementById('btn-download-top').addEventListener('click', downloadGLB);
+    document.getElementById('btn-download-main').addEventListener('click', downloadGLB);
+
+    // Resize handling
+    function resize() {
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = Math.max(rect.width, 300);
+      const h = Math.max(rect.height, 480);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // Render loop
+    function animate() {
+      requestAnimationFrame(animate);
+      if (targetCamPos && targetLookAt) {
+        camera.position.lerp(targetCamPos, 0.1);
+        controls.target.lerp(targetLookAt, 0.1);
+        if (camera.position.distanceTo(targetCamPos) < 0.01) {
+          targetCamPos = null;
+          targetLookAt = null;
+        }
+      }
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
